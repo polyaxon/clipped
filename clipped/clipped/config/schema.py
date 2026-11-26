@@ -426,6 +426,32 @@ class BaseSchemaMixin:
                     continue
 
             current_value = getattr(config, key, None)
+            if (
+                key in cls._FIELDS_DICT_PATCH
+                and (current_value is None or isinstance(current_value, Mapping))
+                and (value is None or isinstance(value, Mapping))
+            ):
+                patch_wins = strategy in (
+                    PatchStrategy.POST_MERGE,
+                    PatchStrategy.REPLACE,
+                )
+                if value is None:
+                    if patch_wins:
+                        setattr(config, key, None)
+                    continue
+
+                entries = dict(current_value or {})
+                for name, entry in value.items():
+                    if entry is None:
+                        if patch_wins:
+                            entries.pop(name, None)
+                    elif name in entries:
+                        entries[name].patch(entry, strategy=strategy)
+                    else:
+                        entries[name] = entry
+                setattr(config, key, entries)
+                continue
+
             if current_value is None:
                 setattr(
                     config, key, value
@@ -439,10 +465,6 @@ class BaseSchemaMixin:
                 current_value.patch(value, strategy=strategy)
                 continue
 
-            if isinstance(current_value, Mapping) and key in cls._FIELDS_DICT_PATCH:
-                for k, v in current_value.items():
-                    v.patch(value.get(k, {}), strategy=strategy)
-                continue
             if not isinstance(current_value, BaseSchemaModel) and (
                 hasattr(current_value, "openapi_types") or key in cls._SWAGGER_FIELDS
             ):

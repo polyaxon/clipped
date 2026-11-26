@@ -42,6 +42,12 @@ class PatchSchema(BaseSchemaModel):
     protected: Optional[str] = None
 
 
+class KeyedMapSchema(BaseSchemaModel):
+    _FIELDS_DICT_PATCH = ["entries"]
+
+    entries: Optional[Dict[str, Optional[PatchSchema]]] = None
+
+
 class SwaggerListSchema(BaseSchemaModel):
     _SWAGGER_FIELDS = ["volumes"]
 
@@ -49,6 +55,53 @@ class SwaggerListSchema(BaseSchemaModel):
 
 
 class TestSchemaPatch(TestCase):
+    def test_keyed_map_patches_merge_fields_and_keep_entry_order(self):
+        for strategy in PatchStrategy:
+            with self.subTest(strategy=strategy):
+                target = KeyedMapSchema(
+                    entries={
+                        "existing": PatchSchema(value="base", untouched="keep"),
+                        "delete": PatchSchema(value="base"),
+                        "unpatched": PatchSchema(value="base"),
+                    }
+                )
+                patch = KeyedMapSchema(
+                    entries={
+                        "new": PatchSchema(value="added"),
+                        "existing": PatchSchema(value="patch"),
+                        "delete": None,
+                        "missing": None,
+                    }
+                )
+                result = target.patch(patch, strategy)
+                patch_wins = strategy in (
+                    PatchStrategy.POST_MERGE,
+                    PatchStrategy.REPLACE,
+                )
+                expected_keys = ["existing"]
+                if not patch_wins:
+                    expected_keys.append("delete")
+                assert list(result.entries) == [*expected_keys, "unpatched", "new"]
+                assert result.entries["existing"].value == (
+                    "patch" if patch_wins else "base"
+                )
+                assert result.entries["existing"].untouched == "keep"
+                assert result.entries["new"].value == "added"
+
+    def test_keyed_map_patches_handle_unset_and_explicit_null(self):
+        patch = KeyedMapSchema(entries={"missing": None, "new": PatchSchema(value="x")})
+        for strategy in PatchStrategy:
+            with self.subTest(strategy=strategy):
+                target = KeyedMapSchema().patch(patch, strategy)
+                assert list(target.entries) == ["new"]
+                target.patch(KeyedMapSchema(), strategy)
+                assert list(target.entries) == ["new"]
+                target.patch(KeyedMapSchema(entries=None), strategy)
+                if strategy in (PatchStrategy.POST_MERGE, PatchStrategy.REPLACE):
+                    assert target.entries is None
+                else:
+                    assert list(target.entries) == ["new"]
+
     def test_selected_fields_keep_existing_patch_strategies(self):
         for strategy in PatchStrategy:
             with self.subTest(strategy=strategy):
