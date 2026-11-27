@@ -1,5 +1,16 @@
 from datetime import date, datetime, timedelta
-from typing import Any, Callable, Dict, FrozenSet, List, Optional, Set, Tuple, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    FrozenSet,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Type,
+    Union,
+)
 
 from clipped.compact.pydantic import (
     AnyUrl,
@@ -81,6 +92,8 @@ NAMESPACE = {
     "tuple": tuple,
     "set": set,
     "frozenset": frozenset,
+    "object": object,
+    "type": type,
     "Any": Any,
     "Callable": Callable,
     "Dict": Dict,
@@ -89,6 +102,7 @@ NAMESPACE = {
     "Optional": Optional,
     "Set": Set,
     "Tuple": Tuple,
+    "Type": Type,
     "Union": Union,
     "date": date,
     "datetime": datetime,
