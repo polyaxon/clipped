@@ -5,7 +5,7 @@ import yaml
 
 from clipped.compact.pydantic import Field
 from clipped.config.patch_strategy import PatchStrategy
-from clipped.config.schema import BaseSchemaModel
+from clipped.config.schema import BaseAllowSchemaModel, BaseSchemaModel
 
 
 class ChildSchema(BaseSchemaModel):
@@ -334,6 +334,28 @@ class TestKeepNone(TestCase):
         assert Schema().to_dict() == {}
         assert ParentSchema(child=None).to_dict() == {}
         assert BaseSchemaModel._KEEP_NONE is False
+
+
+BASE_MODEL_CONFIG = {
+    "populate_by_name": True,
+    "validate_assignment": True,
+    "arbitrary_types_allowed": True,
+    "use_enum_values": True,
+    "ser_json_timedelta": "float",
+    "protected_namespaces": (),
+}
+
+
+class TestModelConfig(TestCase):
+    def test_base_schema_model_config(self):
+        for cls, extra in (
+            (BaseSchemaModel, "forbid"),
+            (BaseAllowSchemaModel, "allow"),
+        ):
+            with self.subTest(cls=cls.__name__):
+                expected = {**BASE_MODEL_CONFIG, "extra": extra}
+                assert {k: cls.model_config.get(k) for k in expected} == expected
+                assert "Config" not in vars(cls)
 
 
 class TestFieldNames(TestCase):

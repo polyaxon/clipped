@@ -8,8 +8,7 @@ import yaml
 
 from clipped.compact.pydantic import (
     BaseModel,
-    PydanticAllowConfig,
-    PydanticConfig,
+    ConfigDict,
     RootModel as BaseRootModel,
     create_model,
 )
@@ -521,8 +520,15 @@ class BaseSchemaMixin:
 
 
 class BaseSchemaModel(BaseModel, BaseSchemaMixin):
-    class Config(PydanticConfig):
-        pass
+    model_config = ConfigDict(
+        populate_by_name=True,
+        validate_assignment=True,
+        arbitrary_types_allowed=True,
+        use_enum_values=True,
+        extra="forbid",
+        ser_json_timedelta="float",
+        protected_namespaces=(),
+    )
 
 
 class RootModel(BaseRootModel, BaseSchemaMixin):
@@ -530,8 +536,7 @@ class RootModel(BaseRootModel, BaseSchemaMixin):
 
 
 class BaseAllowSchemaModel(BaseSchemaModel):
-    class Config(PydanticAllowConfig):
-        pass
+    model_config = ConfigDict(extra="allow")
 
 
 def base_schema(cls, new_cls: Type[BaseSchemaModel]):

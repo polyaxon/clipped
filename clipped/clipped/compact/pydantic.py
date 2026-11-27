@@ -53,20 +53,6 @@ NAME_REGEX = r"^[-a-zA-Z0-9_]+\z"
 FULLY_QUALIFIED_NAME_REGEX = r"^[-a-zA-Z0-9_]+(:[-a-zA-Z0-9_.]+)?\z"
 
 
-class PydanticConfig:
-    populate_by_name = True
-    validate_assignment = True
-    arbitrary_types_allowed = True
-    use_enum_values = True
-    extra = "forbid"
-    ser_json_timedelta = "float"
-    protected_namespaces = ()
-
-
-class PydanticAllowConfig(PydanticConfig):
-    extra = "allow"
-
-
 def parse_obj_as(type_: Type[T], obj: Any) -> T:
     adapter = TypeAdapter(type_)
     return adapter.validate_python(obj)
