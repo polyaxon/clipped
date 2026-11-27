@@ -2,7 +2,7 @@ import re
 
 from pydantic_core import core_schema
 
-from clipped.compact.pydantic import StrictStr, strict_str_validator
+from clipped.compact.pydantic import StrictStr
 
 
 class EmailStr(StrictStr):
@@ -30,12 +30,8 @@ class EmailStr(StrictStr):
 
     @classmethod
     def __get_pydantic_core_schema__(cls, *args, **kwargs) -> core_schema.CoreSchema:
-        def _validate(value):
-            value = strict_str_validator(value)
-            return cls.validate(value)
-
         return core_schema.no_info_after_validator_function(
-            _validate,
+            cls.validate,
             core_schema.str_schema(strict=True),
         )
 

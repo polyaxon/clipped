@@ -46,8 +46,6 @@ from pydantic import (
     model_validator,
     validate_call as _validate_call,
 )
-from pydantic.v1.datetime_parse import parse_date, parse_datetime, parse_duration
-from pydantic.v1.validators import strict_str_validator, uuid_validator
 
 
 T = TypeVar("T")
