@@ -6,7 +6,8 @@ def resolve_type_expression(expr: str, namespace: Mapping[str, Any]) -> Any:
     """Build a type from a type expression without evaluating it.
 
     Only names from `namespace`, subscripts, tuples, lists, `None`, `...`,
-    and `a | b` are allowed; anything else raises a `ValueError`.
+    `a | b`, and quoted names (resolved with the same rules) are allowed;
+    anything else raises a `ValueError`.
     """
     try:
         tree = ast.parse(expr, mode="eval")
@@ -24,6 +25,8 @@ def _resolve(node: ast.AST, expr: str, namespace: Mapping[str, Any]) -> Any:
         node.value is None or node.value is Ellipsis
     ):
         return node.value
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return resolve_type_expression(node.value, namespace)
     if isinstance(node, ast.Subscript):
         base = _resolve(node.value, expr, namespace)
         args = _resolve(node.slice, expr, namespace)

@@ -27,6 +27,8 @@ class TestResolveTypeExpression(TestCase):
             ("Tuple[int, ...]", Tuple[int, ...]),
             ("int | None", Optional[int]),
             ("str | int | None", Union[str, int, None]),
+            ("List['int']", List[int]),
+            ("Dict['str', List['int']]", Dict[str, List[int]]),
         ):
             with self.subTest(expr=expr):
                 assert resolve_type_expression(expr, NAMESPACE) == expected
@@ -36,7 +38,8 @@ class TestResolveTypeExpression(TestCase):
             "__import__('os')",
             "int.__class__",
             "(lambda: int)()",
-            "List['int']",
+            "List['__import__(\"os\")']",
+            "List['Unknown']",
             "List[1]",
             "Unknown",
             "int[str]",
