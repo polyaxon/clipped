@@ -137,6 +137,17 @@ class ConfigParser:
             Returns:
                  `target_type`: value corresponding to the key.
             """
+            if value is None or value == NO_VALUE_FOUND:
+                # Missing values return the default (or raise) without touching the type.
+                return cls._get_typed_value(
+                    key=key,
+                    value=value,
+                    target_type=target_type,
+                    is_optional=is_optional,
+                    default=default,
+                    options=options,
+                )
+
             _target_type = cls.type_mapping().get(target_type, target_type)
             if isinstance(_target_type, str):
                 _target_type = cls.resolve_type(_target_type)
