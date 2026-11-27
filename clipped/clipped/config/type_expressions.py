@@ -5,15 +5,20 @@ from typing import Any, Mapping, Union
 def resolve_type_expression(expr: str, namespace: Mapping[str, Any]) -> Any:
     """Build a type from a type expression without evaluating it.
 
-    Only names from `namespace`, subscripts, tuples, lists, `None`, `...`,
-    `a | b`, and quoted names (resolved with the same rules) are allowed;
-    anything else raises a `ValueError`.
+    Only names from `namespace`, subscripts, `None`, `a | b`, and quoted names
+    (resolved with the same rules) are allowed, plus tuples, lists, and `...`
+    as arguments; anything else raises a `ValueError`.
     """
     try:
         tree = ast.parse(expr, mode="eval")
     except SyntaxError as e:
         raise ValueError(f"Invalid type expression `{expr}`") from e
-    return _resolve(tree.body, expr, namespace)
+    body = tree.body
+    if isinstance(body, (ast.Tuple, ast.List)) or (
+        isinstance(body, ast.Constant) and body.value is Ellipsis
+    ):
+        raise ValueError(f"Type expression `{expr}` is not a type")
+    return _resolve(body, expr, namespace)
 
 
 def _resolve(node: ast.AST, expr: str, namespace: Mapping[str, Any]) -> Any:

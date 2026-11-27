@@ -164,7 +164,12 @@ class ConfigParser:
                 #     _target_type if isinstance(_target_type, str) else _get_name()
                 # )
                 # _target_type = f"List[{_target_type}]"
-                _target_type = List[_target_type]
+                try:
+                    _target_type = List[_target_type]
+                except TypeError as e:
+                    raise cls._SCHEMA_EXCEPTION(
+                        f"Invalid list type `{target_type}` for key `{key}`"
+                    ) from e
 
             return cls._get_typed_value(
                 key=key,
