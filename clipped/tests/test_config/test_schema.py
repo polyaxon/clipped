@@ -3,9 +3,20 @@ from typing import Any, Dict, List, Optional
 from unittest import TestCase
 import yaml
 
-from clipped.compact.pydantic import Field
+from clipped.compact.pydantic import (
+    Field,
+    ValidationError,
+    model_validator,
+    validation_after,
+    validation_before,
+)
 from clipped.config.patch_strategy import PatchStrategy
-from clipped.config.schema import BaseAllowSchemaModel, BaseSchemaModel
+from clipped.config.schema import (
+    BaseAllowSchemaModel,
+    BaseSchemaModel,
+    skip_partial,
+    to_partial,
+)
 
 
 class ChildSchema(BaseSchemaModel):
@@ -356,6 +367,56 @@ class TestModelConfig(TestCase):
                 expected = {**BASE_MODEL_CONFIG, "extra": extra}
                 assert {k: cls.model_config.get(k) for k in expected} == expected
                 assert "Config" not in vars(cls)
+
+
+class CheckedSchema(BaseSchemaModel):
+    value: Optional[int] = None
+
+    @model_validator(**validation_before)
+    @skip_partial
+    def check_not_negative(cls, values):
+        if isinstance(values, dict) and values.get("value") == -1:
+            raise ValueError("value must not be negative")
+        return values
+
+    @model_validator(**validation_after)
+    @skip_partial
+    def check_value(self):
+        if self.value is None:
+            raise ValueError("value is required")
+        return self
+
+
+class InfoCheckedSchema(BaseSchemaModel):
+    value: Optional[int] = None
+
+    @model_validator(**validation_after)
+    @skip_partial
+    def check_value(self, info):
+        if self.value is None:
+            raise ValueError("value is required")
+        return self
+
+
+class TestSkipPartial(TestCase):
+    def test_partial_model_skips_validator_with_info(self):
+        with self.assertRaises(ValidationError):
+            InfoCheckedSchema.from_dict({})
+        partial = to_partial(InfoCheckedSchema).from_dict({})
+        assert isinstance(partial, InfoCheckedSchema)
+
+    def test_full_model_runs_validators(self):
+        assert CheckedSchema.from_dict({"value": 1}).value == 1
+        for data in ({}, {"value": -1}):
+            with self.subTest(data=data), self.assertRaises(ValidationError):
+                CheckedSchema.from_dict(data)
+
+    def test_partial_model_skips_validators(self):
+        for data in ({}, {"value": -1}):
+            with self.subTest(data=data):
+                partial = to_partial(CheckedSchema).from_dict(data)
+                assert isinstance(partial, CheckedSchema)
+                assert partial.value == data.get("value")
 
 
 class TestFieldNames(TestCase):

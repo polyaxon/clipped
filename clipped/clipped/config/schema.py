@@ -11,6 +11,7 @@ from clipped.compact.pydantic import (
     ConfigDict,
     RootModel as BaseRootModel,
     create_model,
+    model_validator,
 )
 from clipped.config.exceptions import SchemaError
 from clipped.config.patch_strategy import PatchStrategy
@@ -64,12 +65,6 @@ class BaseSchemaMixin:
     def get_alias_for_field(cls, field):
         key = cls.get_field_name(field)
         return cls.get_aliases().get(key)
-
-    @classmethod
-    def get_value_for_key(cls, key, obj):
-        if isinstance(obj, dict):
-            return obj.get(key)
-        return getattr(obj, key, None)
 
     @classmethod
     def get_data_from_values(cls, values):
@@ -580,12 +575,19 @@ def skip_partial(f):
     """
     `skip_partial` is a decorator to skip validation when `_PARTIAL = True` and return the data as is.
 
+    Use it on class-style validators (before model validators and field validators).
+    For checks that run after validation, use `skip_partial_after`: an instance
+    validator cannot tell when a partial object is validated as a full model.
+
     usage example:
-        @model_validator(**validation_after)
+        @model_validator(**validation_before)
         @skip_partial
         def my_custom_check(cls, values):
             ...
-            return ...
+            return values
+
+    Class-style validators (`cls, values` or `cls, v, info`) get their value back;
+    instance-style validators (`self` or `self, info`) get the instance back.
     """
 
     @functools.wraps(f)
@@ -594,11 +596,35 @@ def skip_partial(f):
         v_args = None
         if args:
             cls_arg = args[0]
-            if len(args) > 1:
-                v_args = args[1]
+            is_class_style = isinstance(cls_arg, type) and len(args) > 1
+            v_args = args[1] if is_class_style else cls_arg
         partial_property = getattr(cls_arg, "_PARTIAL", None)
         if partial_property:
             return v_args
         return f(*args, **kwargs)
 
     return wrapper
+
+
+def skip_partial_after(check):
+    """
+    Run `check(model)` after validation, unless the class being validated is partial.
+
+    A wrap validator, so partial-ness comes from the class being validated:
+    a partial object validated as a full model is still checked. `check` takes
+    only the model (`self`) and returns it.
+
+    usage example:
+        @skip_partial_after
+        def my_custom_check(self):
+            ...
+            return self
+    """
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def validator(cls, value, handler):
+        model = handler(value)
+        return model if cls._PARTIAL else check(model)
+
+    return validator
