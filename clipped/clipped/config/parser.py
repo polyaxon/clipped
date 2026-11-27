@@ -38,18 +38,11 @@ class ConfigParser:
 
         return types.MAPPING
 
-    @staticmethod
-    @memoize
-    def type_forwarding():
-        from clipped import types
-
-        return types.FORWARDING
-
     @classmethod
     def parse_obj_as(
         cls, type_: Type[T], obj: Any, *, type_name: Optional[NameFactory] = None
     ) -> T:
-        return parse_obj_as(type_, obj, **cls.type_forwarding())
+        return parse_obj_as(type_, obj)
 
     @classmethod
     def parse_raw_as(

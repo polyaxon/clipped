@@ -5,7 +5,7 @@ import uuid
 
 from dateutil.tz import tzutc
 
-from clipped.compact.pydantic import PYDANTIC_VERSION, StrictInt, StrictStr
+from clipped.compact.pydantic import StrictInt, StrictStr
 from clipped.config.constants import NO_VALUE_FOUND
 from clipped.config.exceptions import SchemaError
 from clipped.config.parser import ConfigParser
@@ -163,12 +163,8 @@ class TestConfigParser(TestCase):
         with self.assertRaises(SchemaError):
             get_int(key="int_error_key_2", value="")
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                get_int(key="k", value=12.1)
-        else:
-            value = get_int(key="float_error_key_1", value=12.1)
-            assert value == 12
+        with self.assertRaises(SchemaError):
+            get_int(key="k", value=12.1)
         with self.assertRaises(SchemaError):
             get_strict_int(key="float_error_key_3", value=12.1)
 
@@ -375,27 +371,18 @@ class TestConfigParser(TestCase):
         with self.assertRaises(SchemaError):
             get_string(key="string_error_key_1", value=None)
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                get_string(key="string_error_key_1", value=123)
-        else:
-            assert get_string(key="string_error_key_2", value=123) == "123"
+        with self.assertRaises(SchemaError):
+            get_string(key="string_error_key_1", value=123)
         with self.assertRaises(SchemaError):
             get_strict_string(key="string_error_key_2", value=123)
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                get_string(key="string_error_key_3", value=1.23)
-        else:
-            assert get_string(key="string_error_key_3", value=1.23) == "1.23"
+        with self.assertRaises(SchemaError):
+            get_string(key="string_error_key_3", value=1.23)
         with self.assertRaises(SchemaError):
             get_strict_string(key="string_error_key_3", value=1.23)
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                get_string(key="string_error_key_4", value=True)
-        else:
-            assert get_string(key="string_error_key_4", value=True) == "True"
+        with self.assertRaises(SchemaError):
+            get_string(key="string_error_key_4", value=True)
         with self.assertRaises(SchemaError):
             get_strict_string(key="string_error_key_4", value=True)
 
@@ -407,15 +394,8 @@ class TestConfigParser(TestCase):
                 value=["123", "1.23", "foo", ""],
             )
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                get_string(
-                    key="string_list_error_key_1", value=["123", 123], is_list=True
-                )
-        else:
-            assert get_string(
-                key="string_list_error_key_1", value=["123", 123], is_list=True
-            ) == ["123", "123"]
+        with self.assertRaises(SchemaError):
+            get_string(key="string_list_error_key_1", value=["123", 123], is_list=True)
         with self.assertRaises(SchemaError):
             get_strict_string(
                 key="string_list_error_key_1",
@@ -423,17 +403,8 @@ class TestConfigParser(TestCase):
                 is_list=True,
             )
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                get_string(
-                    key="string_list_error_key_2", value=["123", 12.3], is_list=True
-                )
-        else:
-            assert get_string(
-                key="string_list_error_key_2",
-                value=["123", 12.3],
-                is_list=True,
-            ) == ["123", "12.3"]
+        with self.assertRaises(SchemaError):
+            get_string(key="string_list_error_key_2", value=["123", 12.3], is_list=True)
         with self.assertRaises(SchemaError):
             get_strict_string(
                 key="string_list_error_key_2",
@@ -454,17 +425,10 @@ class TestConfigParser(TestCase):
                 is_list=True,
             )
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                get_string(
-                    key="string_list_error_key_4", value=["123", False], is_list=True
-                )
-        else:
-            assert get_string(
-                key="string_list_error_key_4",
-                value=["123", False],
-                is_list=True,
-            ) == ["123", "False"]
+        with self.assertRaises(SchemaError):
+            get_string(
+                key="string_list_error_key_4", value=["123", False], is_list=True
+            )
         with self.assertRaises(SchemaError):
             get_strict_string(
                 key="string_list_error_key_4",
@@ -644,23 +608,14 @@ class TestConfigParser(TestCase):
         get_uri = ConfigParser.parse(Uri)
         value = get_uri(key="uri_key_1", value="https://user:pass@siteweb.ca/")
         assert str(value) == "https://user:pass@siteweb.ca/"
-        if PYDANTIC_VERSION.startswith("2."):
-            assert value.username == "user"
-        else:
-            assert value.user == "user"
+        assert value.username == "user"
         assert value.password == "pass"
         assert value.host == "siteweb.ca"
-        if PYDANTIC_VERSION.startswith("2."):
-            assert value.host_port == "https://siteweb.ca:443"
-        else:
-            assert value.host_port == "https://siteweb.ca"
+        assert value.host_port == "https://siteweb.ca:443"
 
         value = get_uri(key="uri_key_2", value="http://user2:pass@localhost:8080/")
         assert str(value) == "http://user2:pass@localhost:8080/"
-        if PYDANTIC_VERSION.startswith("2."):
-            assert value.username == "user2"
-        else:
-            assert value.user == "user2"
+        assert value.username == "user2"
         assert value.password == "pass"
         assert value.host == "localhost"
         assert value.host_port == "http://localhost:8080"
@@ -970,12 +925,8 @@ class TestConfigParser(TestCase):
 
         # Dates are not validate by datetime
         value = "2010-12-12"
-        if PYDANTIC_VERSION.startswith("2."):
-            value = get_datetime(key="date_key", value=value)
-            assert value == datetime.datetime(2010, 12, 12)
-        else:
-            with self.assertRaises(SchemaError):
-                get_datetime(key="date_key", value=value)
+        value = get_datetime(key="date_key", value=value)
+        assert value == datetime.datetime(2010, 12, 12)
 
     def test_parse_uuid(self):
         value = uuid.uuid4()

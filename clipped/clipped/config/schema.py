@@ -47,12 +47,7 @@ class BaseSchemaMixin:
 
     @classmethod
     def get_model_fields(cls):
-        # For pydantic v1/v2
-        if isinstance(cls.model_fields, Mapping):
-            return cls.model_fields
-        elif hasattr(cls, "__fields__"):
-            return cls.__fields__
-        return {}
+        return cls.model_fields
 
     @classmethod
     def get_aliases(cls):
@@ -63,7 +58,7 @@ class BaseSchemaMixin:
 
     @classmethod
     def get_field_name(cls, field):
-        return field.alias if hasattr(field, "alias") else field.field_name
+        return field.field_name
 
     @classmethod
     def get_alias_for_field(cls, field):
@@ -166,8 +161,7 @@ class BaseSchemaMixin:
         return orjson_dumps(obj)
 
     def to_str(self) -> str:
-        model_dump_fct = self.model_dump if hasattr(self, "model_dump") else self.dict
-        return pprint.pformat(model_dump_fct(by_alias=True))
+        return pprint.pformat(self.model_dump(by_alias=True))
 
     def to_schema(self) -> Dict:
         return self.obj_to_schema(self)
@@ -223,8 +217,7 @@ class BaseSchemaMixin:
         if cls._KEEP_NONE:
             exclude_none = False
         humanized_attrs = cls.humanize_attrs(obj) if humanize_values else {}
-        model_dump_fct = obj.model_dump if hasattr(obj, "model_dump") else obj.dict
-        data_dict = model_dump_fct(
+        data_dict = obj.model_dump(
             by_alias=True,
             exclude_unset=exclude_unset,
             exclude_defaults=exclude_defaults,
@@ -292,10 +285,7 @@ class BaseSchemaMixin:
 
     @classmethod
     def from_dict(cls, value: Any, partial: bool = False) -> "BaseSchemaModel":
-        model_validate_fct = (
-            cls.model_validate if hasattr(cls, "model_validate") else cls.parse_obj
-        )
-        return model_validate_fct(value)
+        return cls.model_validate(value)
 
     @classmethod
     def read(

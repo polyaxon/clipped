@@ -3,6 +3,7 @@ from unittest import TestCase
 
 from clipped.utils.names import ADJECTIVES, NOUNS, generate_name
 
+
 ALLOWED_REPEATS = {"cobalt", "epic", "graph", "kingdom", "node", "silver", "tablet"}
 
 

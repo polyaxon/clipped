@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Union
+from typing import Union
+
+from pydantic_core import core_schema
 
 from clipped.compact.pydantic import (
-    PYDANTIC_VERSION,
     StrictFloat,
     StrictInt,
     StrictStr,
@@ -11,35 +12,17 @@ from clipped.compact.pydantic import (
 from clipped.utils.strings import is_template_ref
 
 
-if TYPE_CHECKING:
-    from clipped.compact.pydantic import CallableGenerator
-
-
 class RefField(StrictStr):
-    if PYDANTIC_VERSION.startswith("2."):
-        from pydantic_core import core_schema
+    @classmethod
+    def __get_pydantic_core_schema__(cls, *args, **kwargs) -> core_schema.CoreSchema:
+        def _validate(value):
+            value = strict_str_validator(value)
+            return cls.validate(value)
 
-        @classmethod
-        def __get_pydantic_core_schema__(
-            cls, *args, **kwargs
-        ) -> core_schema.CoreSchema:
-            from pydantic_core import core_schema
-
-            def _validate(value):
-                value = strict_str_validator(value)
-                return cls.validate(value)
-
-            return core_schema.no_info_after_validator_function(
-                _validate,
-                core_schema.str_schema(),
-            )
-
-    else:
-
-        @classmethod
-        def __get_validators__(cls) -> "CallableGenerator":
-            yield strict_str_validator
-            yield cls.validate
+        return core_schema.no_info_after_validator_function(
+            _validate,
+            core_schema.str_schema(),
+        )
 
     @classmethod
     def validate(cls, value, **kwargs):

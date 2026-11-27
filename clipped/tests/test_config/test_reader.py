@@ -2,7 +2,7 @@ import os
 from unittest import TestCase
 
 from clipped import types
-from clipped.compact.pydantic import PYDANTIC_VERSION, StrictInt, StrictStr
+from clipped.compact.pydantic import StrictInt, StrictStr
 from clipped.config.exceptions import SchemaError
 from clipped.config.reader import ConfigReader
 from clipped.types.lists import ListStr
@@ -132,22 +132,14 @@ class TestConfigReader(TestCase):
         with self.assertRaises(SchemaError):
             self.config.get("int_error_key_2", key_type="int")
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                self.config.get(key="float_key_1", key_type="int")
-        else:
-            value = self.config.get(key="float_key_1", key_type="int")
-            assert value == 1
+        with self.assertRaises(SchemaError):
+            self.config.get(key="float_key_1", key_type="int")
 
         with self.assertRaises(SchemaError):
             self.config.get(key="float_key_1", key_type=StrictInt)
 
-        if PYDANTIC_VERSION.startswith("2."):
-            with self.assertRaises(SchemaError):
-                self.config.get(key="float_key_2", key_type="int")
-        else:
-            value = self.config.get(key="float_key_2", key_type="int")
-            assert value == 1
+        with self.assertRaises(SchemaError):
+            self.config.get(key="float_key_2", key_type="int")
 
         with self.assertRaises(SchemaError):
             self.config.get(key="float_key_2", key_type=StrictInt)

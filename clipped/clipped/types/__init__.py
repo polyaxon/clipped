@@ -68,39 +68,6 @@ MAPPING = {
 }
 
 
-FORWARDING = {
-    "GenericStr": GenericStr,
-    "Uri": Uri,
-    "ImageStr": ImageStr,
-    "GcsPath": GcsPath,
-    "S3Path": S3Path,
-    "WasbPath": WasbPath,
-    "UUIDStr": UUIDStr,
-    "EmailStr": EmailStr,
-    "ListStr": ListStr,
-    "StrictStr": StrictStr,
-    "PositiveInt": PositiveInt,
-    "NegativeInt": NegativeInt,
-    "NonNegativeInt": NonNegativeInt,
-    "NonPositiveInt": NonPositiveInt,
-    "PositiveFloat": PositiveFloat,
-    "NegativeFloat": NegativeFloat,
-    "NonNegativeFloat": NonNegativeFloat,
-    "NonPositiveFloat": NonPositiveFloat,
-    "FiniteFloat": FiniteFloat,
-    "Json": Json,
-    "SecretStr": SecretStr,
-    "SecretBytes": SecretBytes,
-    "StrictBool": StrictBool,
-    "StrictBytes": StrictBytes,
-    "StrictInt": StrictInt,
-    "StrictFloat": StrictFloat,
-    "PaymentCardNumber": PaymentCardNumber,
-    "ByteSize": ByteSize,
-    "PastDate": PastDate,
-    "FutureDate": FutureDate,
-}
-
 NON_LOADABLE = {
     "any",
     "str",
