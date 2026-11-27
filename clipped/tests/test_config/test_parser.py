@@ -1,5 +1,5 @@
 import datetime
-from typing import Dict, List
+from typing import Callable, Dict, List, Optional
 from unittest import TestCase
 import uuid
 
@@ -854,6 +854,15 @@ class TestConfigParser(TestCase):
         wasbs_path = "wasbs://container@user.blob.windows.net/path/to/file"
         with self.assertRaises(SchemaError):
             parse_wasbs_path(key="path", value=wasbs_path)
+
+    def test_parse_python_types_with_forward_refs(self):
+        for type_, value in (
+            (List["Optional[int]"], [1, None]),
+            (List["List[int]"], [[1]]),
+            (List["Callable[[str], int]"], [len]),
+        ):
+            with self.subTest(type=type_):
+                assert ConfigParser.parse(type_)(key="k", value=value) == value
 
     def test_parse_gcs_path(self):
         # Correct url

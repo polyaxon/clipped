@@ -1,5 +1,8 @@
 from functools import wraps
-from typing import Any, Dict, Type, TypeVar
+
+# Callable, List and Optional are unused here: TypeAdapter resolves forward references
+# in Python-built types, e.g. List["Optional[int]"], against this module's globals.
+from typing import Any, Callable, Dict, List, Optional, Type, TypeVar
 
 from pydantic import (
     AnyUrl,
