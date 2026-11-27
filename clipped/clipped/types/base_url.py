@@ -32,7 +32,14 @@ class BaseUrl(AnyUrl):
         if cls.allowed_schemes:
             urls_schema = {"allowed_schemes": cls.allowed_schemes}
         if hasattr(cls, "_constraints"):
-            urls_schema.update(**cls._constraints.defined_constraints)
+            # Pydantic 2.10.0 also returns unset (None) constraints.
+            urls_schema.update(
+                {
+                    k: v
+                    for k, v in cls._constraints.defined_constraints.items()
+                    if v is not None
+                }
+            )
         return core_schema.no_info_wrap_validator_function(
             wrap_val,
             schema=core_schema.url_schema(**urls_schema),

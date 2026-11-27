@@ -834,6 +834,14 @@ class TestConfigParser(TestCase):
         wasbs_path = "wasbs://container@user.blob.core.windows.net/path/to/file"
         assert str(parse_wasbs_path(key="path", value=wasbs_path)) == wasbs_path
 
+        https_path = "https://user.blob.core.windows.net/container/path"
+        assert str(parse_wasbs_path(key="path", value=https_path)) == https_path
+
+        # Schemes outside WasbPath.allowed_schemes
+        for path in ("gs://bucket/path", "s3://bucket/key"):
+            with self.subTest(path=path), self.assertRaises(SchemaError):
+                parse_wasbs_path(key="path", value=path)
+
         # Wrong url
         wasbs_path = "wasbs://container@user.foo.bar.windows.net/path/to/file"
         with self.assertRaises(SchemaError):

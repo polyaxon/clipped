@@ -336,6 +336,12 @@ class TestKeepNone(TestCase):
         assert BaseSchemaModel._KEEP_NONE is False
 
 
+class TestFieldNames(TestCase):
+    def test_get_field_name_reads_field_info_alias(self):
+        field = AliasedParentSchema.model_fields["nested_child"]
+        assert AliasedParentSchema.get_field_name(field) == "nestedChild"
+
+
 class TestCustomDumpFieldsExclude(TestCase):
     def test_model_dump_merges_caller_exclude(self):
         schema = CustomDumpSchema(name="a", other="b", secret="s")

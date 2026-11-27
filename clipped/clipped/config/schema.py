@@ -58,7 +58,8 @@ class BaseSchemaMixin:
 
     @classmethod
     def get_field_name(cls, field):
-        return field.field_name
+        # FieldInfo carries `alias`; validator metadata (ValidationInfo) carries `field_name`.
+        return field.alias if hasattr(field, "alias") else field.field_name
 
     @classmethod
     def get_alias_for_field(cls, field):
