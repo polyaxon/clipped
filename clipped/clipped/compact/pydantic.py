@@ -1,13 +1,5 @@
 from functools import wraps
-from typing import (
-    Any,
-    Callable as Callable,
-    Dict,
-    List as List,
-    Optional as Optional,
-    Type,
-    TypeVar,
-)
+from typing import Any, Dict, Type, TypeVar
 
 from pydantic import (
     AnyUrl,
@@ -73,7 +65,6 @@ class PydanticAllowConfig(PydanticConfig):
 
 
 def parse_obj_as(type_: Type[T], obj: Any) -> T:
-    # String I/O type expressions resolve against this module's globals.
     adapter = TypeAdapter(type_)
     return adapter.validate_python(obj)
 

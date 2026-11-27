@@ -4,6 +4,7 @@ from typing import Any, Callable, List, Type, TypeVar
 from clipped.compact.pydantic import ValidationError, parse_obj_as
 from clipped.config.constants import NO_VALUE_FOUND
 from clipped.config.exceptions import SchemaError
+from clipped.config.type_expressions import resolve_type_expression
 from clipped.decorators.memoization import memoize
 from clipped.utils.json import orjson_loads
 
@@ -29,6 +30,20 @@ class ConfigParser:
         from clipped import types
 
         return types.MAPPING
+
+    @staticmethod
+    @memoize
+    def type_namespace():
+        from clipped import types
+
+        return types.NAMESPACE
+
+    @classmethod
+    def resolve_type(cls, type_: str) -> Any:
+        try:
+            return resolve_type_expression(type_, cls.type_namespace())
+        except ValueError as e:
+            raise cls._SCHEMA_EXCEPTION(str(e)) from e
 
     @classmethod
     def parse_obj_as(cls, type_: Type[T], obj: Any) -> T:
@@ -123,6 +138,8 @@ class ConfigParser:
                  `target_type`: value corresponding to the key.
             """
             _target_type = cls.type_mapping().get(target_type, target_type)
+            if isinstance(_target_type, str):
+                _target_type = cls.resolve_type(_target_type)
 
             def _get_name():
                 if hasattr(_target_type, "_name"):
