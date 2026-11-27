@@ -54,6 +54,19 @@ class SwaggerListSchema(BaseSchemaModel):
     volumes: Optional[List[Dict[str, str]]] = None
 
 
+class CustomDumpSchema(BaseSchemaModel):
+    _CUSTOM_DUMP_FIELDS = {"secret"}
+
+    name: Optional[str] = None
+    other: Optional[str] = None
+    secret: Optional[str] = None
+
+
+class PlainDumpSchema(BaseSchemaModel):
+    name: Optional[str] = None
+    other: Optional[str] = None
+
+
 class TestSchemaPatch(TestCase):
     def test_keyed_map_patches_merge_fields_and_keep_entry_order(self):
         for strategy in PatchStrategy:
@@ -321,3 +334,23 @@ class TestKeepNone(TestCase):
         assert Schema().to_dict() == {}
         assert ParentSchema(child=None).to_dict() == {}
         assert BaseSchemaModel._KEEP_NONE is False
+
+
+class TestCustomDumpFieldsExclude(TestCase):
+    def test_model_dump_merges_caller_exclude(self):
+        schema = CustomDumpSchema(name="a", other="b", secret="s")
+        assert schema.model_dump() == {"name": "a", "other": "b"}
+        for exclude in ({"other"}, {"other": True}):
+            with self.subTest(exclude=exclude):
+                assert schema.model_dump(exclude=exclude) == {"name": "a"}
+
+    def test_dict_merges_caller_exclude(self):
+        schema = CustomDumpSchema(name="a", other="b", secret="s")
+        with self.assertWarns(DeprecationWarning):
+            assert schema.dict() == {"name": "a", "other": "b"}
+        with self.assertWarns(DeprecationWarning):
+            assert schema.dict(exclude={"other"}) == {"name": "a"}
+
+    def test_model_dump_without_custom_fields(self):
+        schema = PlainDumpSchema(name="a", other="b")
+        assert schema.model_dump(exclude={"other"}) == {"name": "a"}

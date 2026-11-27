@@ -88,10 +88,17 @@ class BaseModel(_BaseModel):
             data["kind"] = data.pop("kind", self._IDENTIFIER)
         super().__init__(**data)
 
-    def model_dump(self, *args, **kwargs) -> Dict:
-        # Handle custom fields
-        exclude_fields = getattr(self, "_CUSTOM_DUMP_FIELDS", None)
-        data = super().model_dump(*args, exclude=exclude_fields, **kwargs)
+    def model_dump(self, *args, exclude=None, **kwargs) -> Dict:
+        # Custom dump fields are always excluded; obj_to_dict dumps them separately.
+        custom = getattr(self, "_CUSTOM_DUMP_FIELDS", None)
+        if custom:
+            if exclude is None:
+                exclude = custom
+            elif isinstance(exclude, dict):
+                exclude = {**exclude, **{f: True for f in custom}}
+            else:
+                exclude = set(exclude) | set(custom)
+        data = super().model_dump(*args, exclude=exclude, **kwargs)
         if hasattr(self, "_dump_obj"):
             data = self._dump_obj(data)
         return data
