@@ -1,15 +1,7 @@
 import logging
-from typing import Any, Callable, List, Optional, Type, TypeVar
+from typing import Any, Callable, List, Type, TypeVar
 
-from clipped.compact.pydantic import (
-    NameFactory,
-    Protocol,
-    PydanticTypeError,
-    PydanticValueError,
-    ValidationError,
-    load_str_bytes,
-    parse_obj_as,
-)
+from clipped.compact.pydantic import ValidationError, parse_obj_as
 from clipped.config.constants import NO_VALUE_FOUND
 from clipped.config.exceptions import SchemaError
 from clipped.decorators.memoization import memoize
@@ -39,33 +31,8 @@ class ConfigParser:
         return types.MAPPING
 
     @classmethod
-    def parse_obj_as(
-        cls, type_: Type[T], obj: Any, *, type_name: Optional[NameFactory] = None
-    ) -> T:
+    def parse_obj_as(cls, type_: Type[T], obj: Any) -> T:
         return parse_obj_as(type_, obj)
-
-    @classmethod
-    def parse_raw_as(
-        cls,
-        type_: Type[T],
-        b: Any,
-        *,
-        content_type: str = None,
-        encoding: str = "utf8",
-        proto: Protocol = None,
-        allow_pickle: bool = False,
-        json_loads: Callable[[str], Any] = orjson_loads,
-        type_name: Optional[NameFactory] = None,
-    ) -> T:
-        obj = load_str_bytes(
-            b,
-            proto=proto,
-            content_type=content_type,
-            encoding=encoding,
-            allow_pickle=allow_pickle,
-            json_loads=json_loads,
-        )
-        return cls.parse_obj_as(type_, obj, type_name=type_name)
 
     @classmethod
     def _check_options(cls, key, value, options):
@@ -107,20 +74,12 @@ class ConfigParser:
 
         try:
             if cls.is_loadable(target_type) and isinstance(value, str):
-                new_value = cls.parse_raw_as(
-                    target_type, value, json_loads=orjson_loads
-                )
+                new_value = cls.parse_obj_as(target_type, orjson_loads(value))
             else:
                 new_value = cls.parse_obj_as(target_type, value)
             cls._check_options(key=key, value=new_value, options=options)
             return new_value
-        except (
-            TypeError,
-            ValueError,
-            ValidationError,
-            PydanticTypeError,
-            PydanticValueError,
-        ):
+        except (TypeError, ValueError, ValidationError):
             raise cls._SCHEMA_EXCEPTION(
                 "Cannot convert value `{}` (key: `{}`) to `{}`".format(
                     value, key, target_type

@@ -40,15 +40,12 @@ from pydantic import (
     TypeAdapter,
     ValidationError,
     ValidationInfo,
-    ValidationInfo as ModelField,
     constr,
     create_model,
     field_validator,
     model_validator,
     validate_call as _validate_call,
 )
-from pydantic.deprecated.parse import Protocol, load_str_bytes
-from pydantic.deprecated.tools import NameFactory
 from pydantic.v1.datetime_parse import parse_date, parse_datetime, parse_duration
 from pydantic.v1.validators import strict_str_validator, uuid_validator
 
@@ -63,10 +60,6 @@ NAME_REGEX = r"^[-a-zA-Z0-9_]+\z"
 FULLY_QUALIFIED_NAME_REGEX = r"^[-a-zA-Z0-9_]+(:[-a-zA-Z0-9_.]+)?\z"
 
 
-def patter_constr(pattern):
-    return constr(pattern=pattern)
-
-
 class PydanticConfig:
     populate_by_name = True
     validate_assignment = True
@@ -79,22 +72,6 @@ class PydanticConfig:
 
 class PydanticAllowConfig(PydanticConfig):
     extra = "allow"
-
-
-class PydanticAlwaysConfig(PydanticConfig):
-    revalidate_instances = True
-
-
-def model_rebuild(model, **localns: Any) -> None:
-    return model.model_rebuild(force=True, _types_namespace=localns)
-
-
-class PydanticTypeError(TypeError):
-    pass
-
-
-class PydanticValueError(ValueError):
-    pass
 
 
 def parse_obj_as(type_: Type[T], obj: Any) -> T:
@@ -120,9 +97,6 @@ class BaseModel(_BaseModel):
         if hasattr(self, "_dump_obj"):
             data = self._dump_obj(data)
         return data
-
-    def dict(self, *args, **kwargs) -> Dict:
-        return self.model_dump(*args, **kwargs)
 
 
 def validate_call(func=None, **options):
