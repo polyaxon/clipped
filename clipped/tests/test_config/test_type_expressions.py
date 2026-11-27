@@ -13,6 +13,7 @@ NAMESPACE = {
     "List": List,
     "Optional": Optional,
     "Tuple": Tuple,
+    "tuple": tuple,
 }
 
 
@@ -25,6 +26,8 @@ class TestResolveTypeExpression(TestCase):
             ("Callable[[str], int]", Callable[[str], int]),
             ("Optional[None]", Optional[None]),
             ("Tuple[int, ...]", Tuple[int, ...]),
+            ("tuple[int, ...]", tuple[int, ...]),
+            ("Callable[..., int]", Callable[..., int]),
             ("int | None", Optional[int]),
             ("str | int | None", Union[str, int, None]),
             ("List['int']", List[int]),
@@ -44,6 +47,10 @@ class TestResolveTypeExpression(TestCase):
             "[int]",
             "...",
             "'(int, str)'",
+            "List[[int]]",
+            "Optional[[int]]",
+            "Dict[str, ...]",
+            "Tuple[..., int]",
             "List[1]",
             "Unknown",
             "int[str]",
