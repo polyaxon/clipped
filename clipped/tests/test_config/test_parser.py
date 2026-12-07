@@ -945,6 +945,18 @@ class TestConfigParser(TestCase):
         value = get_datetime(key="date_key", value=value)
         assert value == datetime.datetime(2010, 12, 12)
 
+    def test_parse_date_and_datetime_by_type_name(self):
+        get_date = ConfigParser.parse("date")
+        assert get_date(key="k", value="2010-12-12") == datetime.date(2010, 12, 12)
+
+        get_datetime = ConfigParser.parse("datetime")
+        value = get_datetime(key="k", value="2010-12-12T10:10:00")
+        assert value == datetime.datetime(2010, 12, 12, 10, 10)
+        value = get_datetime(key="k", value="2010-12-12T00:00:00")
+        assert type(value) is datetime.datetime
+        value = datetime.datetime(2010, 12, 12, 10, 10)
+        assert get_datetime(key="k", value=value) == value
+
     def test_parse_uuid(self):
         value = uuid.uuid4()
         get_uuid = ConfigParser.parse(UUIDStr)

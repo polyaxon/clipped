@@ -75,7 +75,7 @@ MAPPING = {
     "any": Any,
     "str": GenericStr,
     "date": date,
-    "datetime": date,
+    "datetime": datetime,
     "timedelta": timedelta,
 }
 
