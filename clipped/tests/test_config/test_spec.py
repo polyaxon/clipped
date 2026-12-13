@@ -126,3 +126,20 @@ class TestConfigSpec(TestCase):
             ConfigSpec("tests/fixtures/parsing/yaml_file.yml", allow_files=True)
         )
         assert config == {"x": 10, "y": 20, "foo": "bar", "type": "yaml"}
+
+    def test_does_not_load_python_files(self):
+        # A document mentioning a python file is parsed
+        config = ConfigSpec("queue: agent/cpu.py").read()
+        assert config == {"queue": "agent/cpu.py"}
+
+        # An existing python file is not imported, even with files allowed
+        dirname = tempfile.mkdtemp()
+        marker = os.path.join(dirname, "imported")
+        filepath = os.path.join(dirname, "side_effect.py")
+        with open(filepath, "w") as f:
+            f.write("open({!r}, 'w').close()\n".format(marker))
+        with self.assertRaises(SchemaError):
+            ConfigSpec.read_from(filepath)
+        with self.assertRaises(SchemaError):
+            ConfigSpec.read_from(ConfigSpec(filepath, config_type=".py"))
+        assert not os.path.exists(marker)

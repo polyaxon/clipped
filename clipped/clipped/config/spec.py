@@ -1,7 +1,6 @@
 from collections.abc import Mapping
 import os
 from requests import HTTPError
-import sys
 from typing import Any, Dict, Optional
 import yaml
 from yaml.parser import ParserError
@@ -15,8 +14,8 @@ from clipped.utils.lists import to_list
 
 class ConfigSpec:
     _SCHEMA_EXCEPTION = SchemaError
-    # Whether a string may name a file or a python module to load, when a spec
-    # doesn't say. Set it to False where strings come from users (e.g. a server).
+    # Whether a string may name a file to read, when a spec doesn't say.
+    # Set it to False where strings come from users (e.g. a server).
     _ALLOW_FILES: bool = True
 
     def __init__(
@@ -55,16 +54,6 @@ class ConfigSpec:
         allow_files = (
             self._ALLOW_FILES if self.allow_files is None else self.allow_files
         )
-
-        # try a python file
-        if (
-            allow_files
-            and isinstance(self.value, str)
-            and (self.config_type == ".py" or ".py" in self.value)
-        ):
-            _f_path, _f_module = self.get_python_file_def(self.value)
-            if _f_path and _f_module:
-                return self.read_from_python(_f_path, _f_module)
 
         if allow_files and os.path.isfile(self.value):
             return self.read_from_file(self.value, self.config_type)
@@ -172,68 +161,14 @@ class ConfigSpec:
         return results
 
     @classmethod
-    def get_python_file_def(cls, f_path):
-        if not isinstance(f_path, str) or ".py" not in f_path:
-            return None, None
-        results = f_path.split(":")
-
-        if len(results) == 1:  # Default case
-            return f_path, "main"
-
-        if len(results) != 2 or not results[1]:
-            return None, None
-
-        _f_path = results[0].strip("")
-        _module_name = results[1].strip("")
-        if not os.path.exists(_f_path):
-            raise cls._SCHEMA_EXCEPTION(
-                "Received non existing python file: `{}`".format(f_path)
-            )
-        if not _module_name:
-            raise cls._SCHEMA_EXCEPTION(
-                "Received an invalid python module: `{}`".format(f_path)
-            )
-        return _f_path, _module_name
-
-    @classmethod
-    def import_py_module(cls, f_path, f_module):
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location(f_module, f_path)
-        if sys.modules.get(spec.name) and sys.modules[
-            spec.name
-        ].__file__ == os.path.abspath(spec.origin):
-            module = sys.modules[spec.name]
-        else:
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[spec.name] = module
-            spec.loader.exec_module(module)
-        return module
-
-    @classmethod
-    def read_from_python(cls, f_path, f_module):
-        f_path = os.path.abspath(f_path)
-        file_directory = os.path.dirname(f_path)
-        if file_directory not in sys.path:
-            sys.path.append(file_directory)
-
-        module_name = os.path.splitext(os.path.basename(f_path))[0]
-        module = cls.import_py_module(f_path, module_name)
-        return getattr(module, f_module)
-
-    @classmethod
     def read_from_file(cls, f_path, file_type):
         _, ext = os.path.splitext(f_path)
         if ext in (".yml", ".yaml") or file_type in (None, ".yml", ".yaml"):
             return cls.read_from_yml(f_path)
         elif ext == ".json" or file_type == ".json":
             return cls.read_from_json(f_path)
-        elif ext == ".py" or file_type == ".py":
-            _f_path, _f_module = cls.get_python_file_def(f_path)
-            if _f_path and _f_module:
-                return cls.read_from_python(_f_path, _f_module)
         raise cls._SCHEMA_EXCEPTION(
-            "Expects a file with extension: `.yml`, `.yaml`, `.py`, or `json`, "
+            "Expects a file with extension: `.yml`, `.yaml`, or `.json`, "
             "received instead `{}`".format(ext)
         )
 
