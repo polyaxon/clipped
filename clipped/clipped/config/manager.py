@@ -7,6 +7,7 @@ import yaml
 from clipped.config.contexts import get_project_path, get_temp_path
 from clipped.config.reader import ConfigReader
 from clipped.config.schema import BaseSchemaModel
+from clipped.config.spec import ConfigSpec
 from clipped.utils.enums import PEnum
 from clipped.utils.json import orjson_dumps, orjson_loads
 from clipped.utils.paths import check_or_create_path
@@ -236,7 +237,8 @@ class ConfigManager:
     @classmethod
     def read_from_path(cls, config_filepath: str) -> Optional[Any]:
         if issubclass(cls.CONFIG, BaseSchemaModel):
-            return cls.CONFIG.read(config_filepath)
+            # A manager reads its own config file, even where files are off
+            return cls.CONFIG.read(ConfigSpec(config_filepath, allow_files=True))
         with open(config_filepath, "r") as config_file:
             config_str = config_file.read()
         return cls.CONFIG(**orjson_loads(config_str))

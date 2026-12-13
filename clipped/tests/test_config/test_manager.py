@@ -1,9 +1,13 @@
 from mock import patch
 import os
+import tempfile
+from typing import Optional
 from unittest import TestCase
 
 from clipped.config.contexts import get_project_path
 from clipped.config.manager import ConfigManager
+from clipped.config.schema import BaseSchemaModel
+from clipped.config.spec import ConfigSpec
 
 
 class TestBaseConfigManger(TestCase):
@@ -88,3 +92,16 @@ class TestBaseConfigManger(TestCase):
         assert path_fct1.call_args_list[0][0] == ()
         assert path_fct1.call_args_list[0][1] == {"create": False}
         assert path_fct2.call_count == 1
+
+    @patch.object(ConfigSpec, "_ALLOW_FILES", False)
+    def test_read_from_path_reads_its_file_when_files_are_off(self):
+        class DummyConfig(BaseSchemaModel):
+            x: Optional[int] = None
+
+        class DummyConfigManager(ConfigManager):
+            CONFIG = DummyConfig
+
+        filepath = os.path.join(tempfile.mkdtemp(), "config.json")
+        with open(filepath, "w") as f:
+            f.write('{"x": 1}')
+        assert DummyConfigManager.read_from_path(filepath).x == 1

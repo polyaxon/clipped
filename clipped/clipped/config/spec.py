@@ -2,7 +2,7 @@ from collections.abc import Mapping
 import os
 from requests import HTTPError
 import sys
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 import yaml
 from yaml.parser import ParserError
 from yaml.scanner import ScannerError
@@ -15,13 +15,21 @@ from clipped.utils.lists import to_list
 
 class ConfigSpec:
     _SCHEMA_EXCEPTION = SchemaError
+    # Whether a string may name a file or a python module to load, when a spec
+    # doesn't say. Set it to False where strings come from users (e.g. a server).
+    _ALLOW_FILES: bool = True
 
     def __init__(
-        self, value: Any, config_type: str = None, check_if_exists: bool = True
+        self,
+        value: Any,
+        config_type: str = None,
+        check_if_exists: bool = True,
+        allow_files: Optional[bool] = None,
     ):
         self.value = value
         self.config_type = config_type
         self.check_if_exists = check_if_exists
+        self.allow_files = allow_files
 
     @classmethod
     def get_from(cls, value: Any, config_type: str = None) -> "ConfigSpec":
@@ -44,15 +52,21 @@ class ConfigSpec:
         if isinstance(self.value, Mapping):
             return self.value
 
+        allow_files = (
+            self._ALLOW_FILES if self.allow_files is None else self.allow_files
+        )
+
         # try a python file
-        if isinstance(self.value, str) and (
-            self.config_type == ".py" or ".py" in self.value
+        if (
+            allow_files
+            and isinstance(self.value, str)
+            and (self.config_type == ".py" or ".py" in self.value)
         ):
             _f_path, _f_module = self.get_python_file_def(self.value)
             if _f_path and _f_module:
                 return self.read_from_python(_f_path, _f_module)
 
-        if os.path.isfile(self.value):
+        if allow_files and os.path.isfile(self.value):
             return self.read_from_file(self.value, self.config_type)
 
         # try reading a stream of yaml or json

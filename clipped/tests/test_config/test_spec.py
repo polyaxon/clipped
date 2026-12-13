@@ -1,4 +1,7 @@
+import os
+import tempfile
 from unittest import TestCase
+from unittest.mock import patch
 
 from clipped.config.exceptions import SchemaError
 from clipped.config.spec import ConfigSpec
@@ -98,3 +101,28 @@ class TestConfigSpec(TestCase):
         """
         config = ConfigSpec.read_from(stream)
         assert config is not None
+
+    @patch.object(ConfigSpec, "_ALLOW_FILES", False)
+    def test_reads_only_documents_when_files_are_off(self):
+        # A path is parsed as a document, so the file is not read
+        with self.assertRaises(SchemaError):
+            ConfigSpec.read_from("tests/fixtures/parsing/yaml_file.yml")
+
+        # A python file is not imported, its top-level code would raise otherwise
+        filepath = os.path.join(tempfile.mkdtemp(), "side_effect.py")
+        with open(filepath, "w") as f:
+            f.write("raise RuntimeError('imported')\n")
+        with self.assertRaises(SchemaError):
+            ConfigSpec.read_from(filepath)
+        with self.assertRaises(SchemaError):
+            ConfigSpec.read_from(ConfigSpec(filepath, config_type=".py"))
+
+        # A document mentioning a python file is parsed
+        config = ConfigSpec.read_from("entrypoint: train.py")
+        assert config == {"entrypoint": "train.py"}
+
+        # A spec can still allow files
+        config = ConfigSpec.read_from(
+            ConfigSpec("tests/fixtures/parsing/yaml_file.yml", allow_files=True)
+        )
+        assert config == {"x": 10, "y": 20, "foo": "bar", "type": "yaml"}
