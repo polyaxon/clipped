@@ -3,8 +3,11 @@ import os
 import pytest
 import tarfile
 import tempfile
+from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
+from clipped.utils import paths
 from clipped.utils.paths import (
     append_basename,
     create_tarfile_from_path,
@@ -62,6 +65,102 @@ def test_create_tarfile_symlink_defaults(tmp_path):
         with tarfile.open(filename) as archive:
             assert set(archive.getnames()) == {"source", "source/content.txt", "link"}
             assert archive.getmember("link").issym()
+
+
+def test_untar_file_uses_backported_data_filter(tmp_path, monkeypatch):
+    filename = tmp_path / "archive.tar.gz"
+    with tarfile.open(filename, "w:gz") as archive:
+        archive.addfile(tarfile.TarInfo("file.txt"))
+
+    # A newer interpreter's default filter can hide a missing explicit filter.
+    runtime = SimpleNamespace(version_info=(3, 11, 18))
+    backport = SimpleNamespace(open=tarfile.open, data_filter=object())
+    monkeypatch.setattr(paths, "sys", runtime, raising=False)
+    monkeypatch.setattr(paths, "tarfile", backport)
+    with patch.object(tarfile.TarFile, "extractall") as extractall:
+        untar_file(str(filename))
+    assert extractall.call_args.kwargs.get("filter") == "data"
+
+
+@pytest.mark.parametrize("absolute", [True, False], ids=["absolute", "relative"])
+@pytest.mark.parametrize(
+    "kind", [tarfile.SYMTYPE, tarfile.LNKTYPE], ids=["symlink", "hardlink"]
+)
+def test_untar_file_rejects_outside_links(tmp_path, absolute, kind):
+    destination = tmp_path / "archive"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    sentinel = outside / "file.txt"
+    sentinel.write_text("unchanged")
+    target = outside if kind == tarfile.SYMTYPE else sentinel
+
+    filename = tmp_path / "archive.tar.gz"
+    with tarfile.open(filename, "w:gz") as archive:
+        link = tarfile.TarInfo("link")
+        link.type = kind
+        link.linkname = (
+            str(target) if absolute else os.path.relpath(target, destination)
+        )
+        archive.addfile(link)
+        if link.issym():
+            archive.addfile(tarfile.TarInfo("link/file.txt"))
+
+    with pytest.raises(getattr(tarfile, "FilterError", ValueError)):
+        untar_file(str(filename), extract_path=str(destination), use_filepath=False)
+    assert sentinel.read_text() == "unchanged"
+    assert not os.path.lexists(destination / "link")
+
+
+@pytest.mark.skipif(not hasattr(tarfile, "data_filter"), reason="Requires data filter")
+def test_untar_file_allows_internal_symlink(tmp_path):
+    filename = tmp_path / "archive.tar.gz"
+    with tarfile.open(filename, "w:gz") as archive:
+        archive.addfile(tarfile.TarInfo("content.txt"))
+        link = tarfile.TarInfo("link")
+        link.type = tarfile.SYMTYPE
+        link.linkname = "content.txt"
+        archive.addfile(link)
+
+    untar_file(str(filename))
+    extracted = tmp_path / "archive"
+    assert (extracted / "link").is_symlink()
+    assert (extracted / "link").samefile(extracted / "content.txt")
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.FIFOTYPE],
+    ids=["symlink", "hardlink", "fifo"],
+)
+def test_untar_file_rejects_unsafe_types_without_filter(tmp_path, monkeypatch, kind):
+    filename = tmp_path / "archive.tar.gz"
+    with tarfile.open(filename, "w:gz") as archive:
+        archive.addfile(tarfile.TarInfo("content.txt"))
+        member = tarfile.TarInfo("special")
+        member.type = kind
+        if member.issym() or member.islnk():
+            member.linkname = "content.txt"
+        archive.addfile(member)
+
+    monkeypatch.setattr(paths, "tarfile", SimpleNamespace(open=tarfile.open))
+    with patch.object(tarfile.TarFile, "extractall") as extractall:
+        with pytest.raises(ValueError):
+            untar_file(str(filename))
+        extractall.assert_not_called()
+
+
+def test_untar_file_allows_files_and_directories_without_filter(tmp_path, monkeypatch):
+    filename = tmp_path / "archive.tar.gz"
+    with tarfile.open(filename, "w:gz") as archive:
+        directory = tarfile.TarInfo("folder")
+        directory.type = tarfile.DIRTYPE
+        directory.mode = 0o755
+        archive.addfile(directory)
+        archive.addfile(tarfile.TarInfo("folder/file.txt"))
+
+    monkeypatch.setattr(paths, "tarfile", SimpleNamespace(open=tarfile.open))
+    untar_file(str(filename))
+    assert (tmp_path / "archive" / "folder" / "file.txt").is_file()
 
 
 class TestFiles(TestCase):

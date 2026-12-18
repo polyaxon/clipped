@@ -3,7 +3,6 @@ from datetime import datetime, timedelta
 import logging
 import os
 import shutil
-import sys
 import tarfile
 import tempfile
 from typing import Any, List, Optional, Pattern, Tuple, Union
@@ -223,14 +222,15 @@ def create_tarfile_from_path(
 
 def _safe_tar_members(tar: tarfile.TarFile, extract_path: str):
     abs_dest = os.path.realpath(extract_path)
-    for member in tar.getmembers():
+    members = tar.getmembers()
+    for member in members:
         member_path = os.path.realpath(os.path.join(extract_path, member.name))
         if not member_path.startswith(abs_dest + os.sep) and member_path != abs_dest:
             raise ValueError(
                 "Tar member '{}' would be extracted to '{}', "
                 "which is outside the destination.".format(member.name, member_path)
             )
-    return tar.getmembers()
+    return members
 
 
 def untar_file(
@@ -246,10 +246,17 @@ def untar_file(
     _logger.info("Untarring the content of the file ...")
     with tarfile.open(filename) as tar:
         members = _safe_tar_members(tar, extract_path)
-        kwargs = {"members": members}
-        if sys.version_info >= (3, 12):
-            kwargs["filter"] = "data"
-        tar.extractall(extract_path, **kwargs)
+        if hasattr(tarfile, "data_filter"):
+            tar.extractall(extract_path, members=members, filter="data")
+        else:
+            # A link can redirect later members after their paths were checked.
+            for member in members:
+                if not (member.isfile() or member.isdir()):
+                    raise ValueError(
+                        f"Cannot safely extract {member.name!r} without "
+                        "tarfile.data_filter."
+                    )
+            tar.extractall(extract_path, members=members)
     if delete_tar:
         _logger.info("Cleaning up the tar file ...")
         os.remove(filename)
